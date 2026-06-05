@@ -1,0 +1,40 @@
+1 0.6016
+A: Bảo hiểm xã hội bắt buộc cho người lao động.
+B: Điều kiện hưởng chế độ thai sản.
+---
+2 0.7079
+A: Mua một chiếc điện thoại mới vào cuối tuần.
+B: Quy định về trợ cấp ốm đau của người lao động.
+---
+3 0.7012
+A: Nam phải từ đủ 20 tuổi và nữ phải từ đủ 18 tuổi để kết hôn.
+B: Điều kiện kết hôn hợp pháp.
+---
+4 0.6981
+A: Tài sản chung của vợ chồng gồm thu nhập do lao động tạo ra.
+B: Quyền nhờ người mang thai hộ vì mục đích nhân đạo.
+---
+5 0.9109
+A: Người lao động có quyền đơn phương chấm dứt hợp đồng lao động không cần báo trước.
+B: Thời hạn báo trước khi đơn phương chấm dứt hợp đồng lao động.
+---
+6 0.4684
+A: Con dưới 36 tháng tuổi được giao cho mẹ nuôi dưỡng.
+B: Mức trợ cấp mai táng bằng 10 lần mức tham chiếu.
+---
+7 0.6574
+A: Luật lao động quy định chế độ làm thêm giờ.
+B: Quy định về ly hôn khi vợ đang có thai.
+---
+8 0.7695
+A: Công dân Việt Nam từ đủ 75 tuổi được hưởng trợ cấp hưu trí xã hội.
+B: Mức trợ cấp ốm đau của người lao động.
+---
+9 0.6430
+A: Lao động nữ sinh con được hưởng chế độ thai sản.
+B: Nội dung liên quan đến đăng ký bảo hiểm xã hội tự nguyện.
+---
+10 0.6382
+A: Tài sản chung của vợ chồng gồm thu nhập hợp pháp khác trong thời kỳ hôn nhân.
+B: Yêu cầu về giấy tờ khi đăng ký kết hôn.
+---

@@ -1,0 +1,20 @@
+1 0.8580
+A: Lao động nữ sinh con cần đóng bảo hiểm xã hội đủ 6 tháng.
+B: Điều kiện hưởng thai sản là đóng bảo hiểm xã hội ít nhất 6 tháng.
+---
+2 0.5426
+A: Mức trợ cấp ốm đau bằng 75% lương.
+B: Mua điện thoại mới vào cuối tuần.
+---
+3 0.7749
+A: Nam phải từ đủ 20 tuổi và nữ phải từ đủ 18 tuổi để kết hôn.
+B: Điều kiện kết hôn hợp pháp quy định tuổi tối thiểu của nam và nữ.
+---
+4 0.7288
+A: Tài sản chung của vợ chồng gồm thu nhập do lao động tạo ra.
+B: Vợ chồng có quyền nhờ người mang thai hộ khi đáp ứng điều kiện nhân đạo.
+---
+5 0.8982
+A: Người lao động có quyền đơn phương chấm dứt hợp đồng lao động không cần báo trước.
+B: Thời hạn báo trước khi đơn phương chấm dứt hợp đồng lao động là bao nhiêu ngày?
+---

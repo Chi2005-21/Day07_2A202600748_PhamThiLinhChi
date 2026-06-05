@@ -1,0 +1,40 @@
+1 -0.0659
+A: Lao động nữ sinh con nên đóng BHXH
+B: Điều kiện hưởng thai sản là đóng BHXH 6 tháng.
+---
+2 -0.1464
+A: Mức trợ cấp ốm đau bằng 75% lương.
+B: Mua điện thoại mới vào cuối tuần.
+---
+3 -0.3348
+A: Nam phải từ đủ 20 tuổi để kết hôn.
+B: Nữ phải từ đủ 18 tuổi để kết hôn.
+---
+4 -0.1314
+A: Tài sản chung của vợ chồng gồm thu nhập do lao động tạo ra.
+B: Tài sản chung của vợ chồng gồm thu nhập hợp pháp khác trong thời kỳ hôn nhân.
+---
+5 0.0071
+A: Người lao động đơn phương chấm dứt hợp đồng không báo trước.
+B: Người lao động cần báo trước khi nghỉ việc.
+---
+6 0.0686
+A: Bảo hiểm xã hội bắt buộc cho người lao động.
+B: Điều khoản luật bảo hiểm xã hội.
+---
+7 -0.1894
+A: Ly hôn khi không được hưởng trợ cấp hưu trí.
+B: Chế độ hưu trí xã hội cho người già 75 tuổi.
+---
+8 0.1085
+A: Điều kiện kết hôn hợp pháp
+B: Quyền nuôi con sau khi ly hôn.
+---
+9 0.1762
+A: Mức trợ cấp mai táng bằng 10 lần mức tham chiếu.
+B: Mức trợ cấp mai táng cho thân nhân.
+---
+10 -0.0160
+A: Người lao động có quyền chấm dứt hợp đồng trong trường hợp vi phạm.
+B: Luật lao động quy định bảo vệ quyền lợi người lao động.
+---

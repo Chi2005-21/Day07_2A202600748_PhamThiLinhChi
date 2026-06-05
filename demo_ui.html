@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chatbot Pháp Luật Việt Nam | RAG Demo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* ── Reset & Base ─────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg:         #0d1117;
+      --bg2:        #161b22;
+      --bg3:        #21262d;
+      --border:     #30363d;
+      --accent:     #f78166;
+      --accent2:    #79c0ff;
+      --accent3:    #56d364;
+      --gold:       #e3b341;
+      --text:       #e6edf3;
+      --text2:      #8b949e;
+      --red:        #f85149;
+      --radius:     12px;
+    }
+    html, body { height: 100%; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* ── Header ──────────────────────────────────────────────────── */
+    header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 24px;
+      background: var(--bg2);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .logo { font-size: 28px; }
+    .title-block h1 { font-size: 18px; font-weight: 700; letter-spacing: -0.3px; }
+    .title-block p  { font-size: 12px; color: var(--text2); margin-top: 2px; }
+    .badge {
+      margin-left: auto;
+      display: flex; gap: 8px; align-items: center;
+    }
+    .badge span {
+      font-size: 11px; font-weight: 600;
+      padding: 3px 10px; border-radius: 20px;
+      background: var(--bg3); border: 1px solid var(--border);
+      color: var(--text2);
+    }
+    #embedder-badge { color: var(--accent3); border-color: var(--accent3)33; }
+
+    /* ── Layout ──────────────────────────────────────────────────── */
+    .app {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    /* ── Sidebar ─────────────────────────────────────────────────── */
+    .sidebar {
+      width: 280px;
+      flex-shrink: 0;
+      background: var(--bg2);
+      border-right: 1px solid var(--border);
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+    .sidebar-section {
+      padding: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .sidebar-section h3 {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--text2);
+      margin-bottom: 10px;
+    }
+    .control-row { margin-bottom: 10px; }
+    .control-row label { font-size: 12px; color: var(--text2); display: block; margin-bottom: 4px; }
+    select, input[type="number"], input[type="text"] {
+      width: 100%;
+      padding: 7px 10px;
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 13px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color .2s;
+    }
+    select:focus, input:focus { border-color: var(--accent2); }
+
+    .filter-row { display: flex; gap: 6px; }
+    .filter-row input { flex: 1; }
+    .filter-toggle {
+      font-size: 12px; padding: 5px 10px;
+      background: var(--bg3); border: 1px solid var(--border);
+      border-radius: 8px; color: var(--text2);
+      cursor: pointer; white-space: nowrap;
+      transition: all .2s;
+    }
+    .filter-toggle.active { background: #1f6feb33; border-color: var(--accent2); color: var(--accent2); }
+
+    .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .stat-box {
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      text-align: center;
+    }
+    .stat-box .val { font-size: 20px; font-weight: 700; color: var(--accent2); }
+    .stat-box .lbl { font-size: 10px; color: var(--text2); margin-top: 2px; }
+
+    /* Benchmark queries */
+    .bench-list { display: flex; flex-direction: column; gap: 6px; }
+    .bench-q {
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 11.5px;
+      color: var(--text2);
+      cursor: pointer;
+      transition: all .18s;
+      line-height: 1.45;
+    }
+    .bench-q:hover {
+      border-color: var(--accent2);
+      color: var(--text);
+      background: #1f6feb1a;
+    }
+    .bench-q .qnum {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--accent);
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    /* ── Main Chat Area ──────────────────────────────────────────── */
+    .chat-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .tabs {
+      display: flex;
+      background: var(--bg2);
+      border-bottom: 1px solid var(--border);
+      padding: 0 20px;
+      gap: 0;
+      flex-shrink: 0;
+    }
+    .tab {
+      padding: 12px 18px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text2);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: all .18s;
+    }
+    .tab.active { color: var(--text); border-bottom-color: var(--accent2); }
+    .tab:hover:not(.active) { color: var(--text); }
+
+    .tab-content { flex: 1; overflow: hidden; display: none; flex-direction: column; }
+    .tab-content.active { display: flex; }
+
+    /* Chat messages */
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .message { display: flex; gap: 12px; animation: fadeIn .25s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    .msg-avatar {
+      width: 36px; height: 36px; border-radius: 50%;
+      flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+    }
+    .message.user .msg-avatar  { background: #1f6feb33; }
+    .message.bot  .msg-avatar  { background: #56d36433; }
+    .msg-body { flex: 1; min-width: 0; }
+    .msg-name { font-size: 11px; font-weight: 600; color: var(--text2); margin-bottom: 4px; }
+    .msg-text {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 13.5px;
+      line-height: 1.65;
+      white-space: pre-wrap;
+    }
+    .message.user .msg-text { background: #1f6feb22; border-color: #1f6feb44; }
+
+    /* Retrieved chunks accordion */
+    .chunks-header {
+      display: flex; align-items: center; gap: 8px;
+      margin-top: 8px;
+      cursor: pointer;
+      font-size: 12px;
+      color: var(--text2);
+      user-select: none;
+    }
+    .chunks-header:hover { color: var(--text); }
+    .chunks-header .chevron { transition: transform .2s; }
+    .chunks-header.open .chevron { transform: rotate(90deg); }
+    .chunks-body { display: none; margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+    .chunk-card {
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .chunk-meta {
+      display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px;
+    }
+    .tag {
+      font-size: 10px; font-weight: 600;
+      padding: 2px 7px; border-radius: 20px;
+      border: 1px solid;
+    }
+    .tag-score  { color: var(--gold);    border-color: var(--gold)66;   background: #e3b34122; }
+    .tag-source { color: var(--accent2); border-color: var(--accent2)66; background: #79c0ff11; }
+    .tag-chuong { color: var(--accent3); border-color: var(--accent3)66; background: #56d36411; }
+    .tag-linhvuc{ color: var(--accent);  border-color: var(--accent)66;  background: #f7816611; }
+    .chunk-text { font-size: 12px; color: var(--text2); line-height: 1.55; }
+
+    /* Loading spinner */
+    .typing {
+      display: flex; gap: 5px; padding: 10px;
+      align-items: center;
+    }
+    .dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--accent2);
+      animation: bounce 1.2s infinite;
+    }
+    .dot:nth-child(2) { animation-delay: .15s; }
+    .dot:nth-child(3) { animation-delay: .3s; }
+    @keyframes bounce { 0%,80%,100%{transform:scale(0.6);opacity:.5} 40%{transform:scale(1);opacity:1} }
+
+    /* Input bar */
+    .input-bar {
+      padding: 16px 20px;
+      background: var(--bg2);
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
+      flex-shrink: 0;
+    }
+    #question-input {
+      flex: 1;
+      padding: 10px 14px;
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      font-size: 14px;
+      font-family: inherit;
+      outline: none;
+      resize: none;
+      min-height: 44px;
+      max-height: 120px;
+      transition: border-color .2s;
+    }
+    #question-input:focus { border-color: var(--accent2); }
+    .send-btn {
+      padding: 10px 18px;
+      background: linear-gradient(135deg, #1f6feb, #388bfd);
+      border: none;
+      border-radius: 10px;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity .18s, transform .1s;
+      white-space: nowrap;
+    }
+    .send-btn:hover { opacity: .9; transform: translateY(-1px); }
+    .send-btn:active { transform: translateY(0); }
+    .send-btn:disabled { opacity: .4; cursor: default; }
+
+    /* ── Chunk Demo Tab ───────────────────────────────────────────── */
+    .chunk-demo-area {
+      flex: 1;
+      display: flex;
+      gap: 0;
+      overflow: hidden;
+    }
+    .chunk-input-pane {
+      width: 45%;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      border-right: 1px solid var(--border);
+    }
+    .chunk-output-pane {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    textarea#demo-text {
+      flex: 1;
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      font-size: 13px;
+      font-family: 'Inter', sans-serif;
+      padding: 12px;
+      outline: none;
+      resize: none;
+      line-height: 1.6;
+      min-height: 200px;
+    }
+    textarea#demo-text:focus { border-color: var(--accent2); }
+    .run-btn {
+      padding: 10px;
+      background: linear-gradient(135deg, #238636, #2ea043);
+      border: none;
+      border-radius: 10px;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity .18s;
+    }
+    .run-btn:hover { opacity: .85; }
+
+    .chunk-card-demo {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .chunk-card-demo .chunk-header-demo {
+      display: flex; align-items: center; gap: 8px;
+      margin-bottom: 8px;
+    }
+    .chunk-idx {
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      background: var(--accent2)22;
+      border: 1px solid var(--accent2)66;
+      color: var(--accent2);
+      font-size: 11px; font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .chunk-len { font-size: 11px; color: var(--text2); }
+    .chunk-card-demo .text { font-size: 12.5px; color: var(--text); line-height: 1.6; white-space: pre-wrap; }
+    .compare-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 12px;
+    }
+    .strategy-card {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+    .strategy-card h4 {
+      font-size: 13px; font-weight: 600;
+      margin-bottom: 8px;
+      color: var(--accent2);
+    }
+    .strategy-stat { font-size: 12px; color: var(--text2); margin-bottom: 4px; }
+    .strategy-stat strong { color: var(--text); }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #484f58; }
+
+    /* Welcome message */
+    .welcome {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      color: var(--text2);
+      text-align: center;
+      padding: 40px;
+    }
+    .welcome .icon { font-size: 52px; }
+    .welcome h2 { font-size: 18px; color: var(--text); font-weight: 600; }
+    .welcome p  { font-size: 13px; max-width: 360px; line-height: 1.7; }
+  </style>
+</head>
+<body>
+
+<!-- ── Header ──────────────────────────────────────────────────────────── -->
+<header>
+  <div class="logo">🏛️</div>
+  <div class="title-block">
+    <h1>Chatbot Pháp Luật Việt Nam</h1>
+    <p>RAG Demo — Embedding &amp; Vector Store Lab 7</p>
+  </div>
+  <div class="badge">
+    <span id="embedder-badge">Đang tải...</span>
+    <span id="chunk-count-badge">— chunks</span>
+  </div>
+</header>
+
+<!-- ── App ─────────────────────────────────────────────────────────────── -->
+<div class="app">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <!-- Controls -->
+    <div class="sidebar-section">
+      <h3>⚙️ Cài Đặt</h3>
+      <div class="control-row">
+        <label>Chiến lược Chunking</label>
+        <select id="chunker-select">
+          <option value="law_chunker" selected>🏛️ LawChunker (custom)</option>
+          <option value="recursive">🔄 RecursiveChunker</option>
+          <option value="by_sentences">📝 SentenceChunker</option>
+          <option value="fixed_size">📏 FixedSizeChunker</option>
+          <option value="parent_child">👨‍👦 Parent-Child Chunker</option>
+        </select>
+      </div>
+      <div class="control-row">
+        <label>Top-K kết quả</label>
+        <select id="topk-select">
+          <option value="3" selected>3</option>
+          <option value="5">5</option>
+          <option value="7">7</option>
+        </select>
+      </div>
+      <div class="control-row">
+        <label>Filter theo lĩnh vực</label>
+        <div class="filter-row">
+          <select id="filter-linhvuc">
+            <option value="">Tất cả lĩnh vực</option>
+            <option value="bao_hiem_xa_hoi">Bảo hiểm xã hội</option>
+            <option value="hon_nhan_gia_dinh">Hôn nhân &amp; Gia đình</option>
+            <option value="lao_dong">Lao động</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="sidebar-section">
+      <h3>📊 Thống Kê Store</h3>
+      <div class="stat-grid">
+        <div class="stat-box">
+          <div class="val" id="stat-total">—</div>
+          <div class="lbl">Tổng chunks</div>
+        </div>
+        <div class="stat-box">
+          <div class="val" id="stat-files">20</div>
+          <div class="lbl">Tài liệu</div>
+        </div>
+        <div class="stat-box">
+          <div class="val">3</div>
+          <div class="lbl">Lĩnh vực</div>
+        </div>
+        <div class="stat-box">
+          <div class="val" id="stat-chunker">Law</div>
+          <div class="lbl">Chunker</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Benchmark queries -->
+    <div class="sidebar-section" style="flex:1; overflow-y:auto;">
+      <h3>🎯 Benchmark Queries</h3>
+      <div class="bench-list" id="bench-list"></div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <div class="chat-area">
+    <div class="tabs">
+      <div class="tab active" data-tab="chat">💬 Hỏi Đáp</div>
+      <div class="tab" data-tab="chunk-demo">🔬 Xem Chunking</div>
+      <div class="tab" data-tab="compare">📊 So Sánh Chiến Lược</div>
+    </div>
+
+    <!-- ── Tab: Chat ─────────────────────────────────────────────── -->
+    <div class="tab-content active" id="tab-chat">
+      <div class="messages" id="messages">
+        <div class="welcome" id="welcome-msg">
+          <div class="icon">🤖</div>
+          <h2>Xin chào! Tôi là Trợ Lý Pháp Luật</h2>
+          <p>Hỏi tôi về Luật Bảo hiểm xã hội, Luật Hôn nhân &amp; Gia đình,
+            hoặc Bộ luật Lao động Việt Nam. Hoặc click một câu hỏi benchmark bên trái.</p>
+        </div>
+      </div>
+      <div class="input-bar">
+        <textarea id="question-input" rows="1" placeholder="Nhập câu hỏi pháp luật... (Enter để gửi, Shift+Enter xuống dòng)"></textarea>
+        <button class="send-btn" id="send-btn" onclick="sendQuestion()">Gửi ↑</button>
+      </div>
+    </div>
+
+    <!-- ── Tab: Chunk Demo ───────────────────────────────────────── -->
+    <div class="tab-content" id="tab-chunk-demo">
+      <div class="chunk-demo-area">
+        <div class="chunk-input-pane">
+          <div class="control-row">
+            <label>Chọn chiến lược để xem</label>
+            <select id="demo-chunker-select">
+              <option value="law_chunker" selected>🏛️ LawChunker</option>
+              <option value="recursive">🔄 RecursiveChunker</option>
+              <option value="by_sentences">📝 SentenceChunker</option>
+              <option value="fixed_size">📏 FixedSizeChunker</option>
+              <option value="parent_child">👨‍👦 Parent-Child Chunker</option>
+            </select>
+          </div>
+          <textarea id="demo-text" placeholder="Dán đoạn văn bản luật vào đây...">Chương II
+
+KẾT HÔN
+
+Điều 8. Điều kiện kết hôn
+
+1. Nam, nữ kết hôn với nhau phải tuân theo các điều kiện sau đây:
+
+a) Nam từ đủ 20 tuổi trở lên, nữ từ đủ 18 tuổi trở lên;
+
+b) Việc kết hôn do nam và nữ tự nguyện quyết định;
+
+c) Không bị mất năng lực hành vi dân sự;
+
+d) Việc kết hôn không thuộc một trong các trường hợp cấm kết hôn theo quy định tại các điểm a, b, c và d khoản 2 Điều 5 của Luật này.
+
+2. Nhà nước không thừa nhận hôn nhân giữa những người cùng giới tính.
+
+Điều 9. Đăng ký kết hôn
+
+1. Việc kết hôn phải được đăng ký và do cơ quan nhà nước có thẩm quyền thực hiện theo quy định của Luật này và pháp luật về hộ tịch.
+
+2. Việc kết hôn không được đăng ký theo quy định tại khoản 1 Điều này thì không có giá trị pháp lý.
+
+3. Vợ chồng đã ly hôn muốn xác lập lại quan hệ hôn nhân thì phải đăng ký kết hôn.</textarea>
+          <button class="run-btn" onclick="runChunkDemo()">▶ Chạy Chunking</button>
+        </div>
+        <div class="chunk-output-pane" id="chunk-output">
+          <div style="color: var(--text2); font-size: 13px; padding: 20px 0;">
+            ← Dán văn bản và nhấn "Chạy Chunking" để xem kết quả
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Tab: Compare ──────────────────────────────────────────── -->
+    <div class="tab-content" id="tab-compare">
+      <div style="padding: 20px; flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:16px;">
+        <div style="display:flex; gap:12px; align-items:flex-end;">
+          <div style="flex:1;">
+            <label style="font-size:12px; color:var(--text2); display:block; margin-bottom:6px;">
+              Dán đoạn văn bản để so sánh (hoặc dùng văn bản mặc định)
+            </label>
+            <textarea id="compare-text" style="width:100%;height:100px;background:var(--bg3);border:1px solid var(--border);border-radius:10px;color:var(--text);font-size:12px;padding:10px;outline:none;resize:vertical;font-family:inherit;line-height:1.6;" placeholder="Dán văn bản luật..."></textarea>
+          </div>
+          <button class="run-btn" style="height:44px; padding: 0 20px;" onclick="runCompare()">So Sánh</button>
+        </div>
+        <div id="compare-output"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = 'http://localhost:8765';
+
+const BENCHMARK_QUERIES = [
+  { id: 1, q: "Điều kiện về thời gian đóng bảo hiểm xã hội để lao động nữ được hưởng chế độ thai sản khi sinh con là gì?", lv: "bao_hiem_xa_hoi" },
+  { id: 2, q: "Mức hưởng trợ cấp ốm đau một tháng của người lao động làm việc trong điều kiện bình thường được tính như thế nào?", lv: "bao_hiem_xa_hoi" },
+  { id: 3, q: "Mức trợ cấp một lần khi nghỉ hưu được quy định như thế nào đối với người có số năm đóng bảo hiểm xã hội cao hơn mức tối đa hưởng lương hưu?", lv: "bao_hiem_xa_hoi" },
+  { id: 4, q: "Công dân Việt Nam cần đáp ứng điều kiện gì để được hưởng trợ cấp hưu trí xã hội?", lv: "bao_hiem_xa_hoi" },
+  { id: 5, q: "Mức trợ cấp mai táng đối với thân nhân của người lao động tham gia bảo hiểm xã hội bắt buộc bị chết là bao nhiêu?", lv: "bao_hiem_xa_hoi" },
+  { id: 6, q: "Nam và nữ phải đáp ứng điều kiện về độ tuổi như thế nào để được kết hôn hợp pháp?", lv: "hon_nhan_gia_dinh" },
+  { id: 7, q: "Tài sản chung của vợ chồng bao gồm những loại tài sản nào?", lv: "hon_nhan_gia_dinh" },
+  { id: 8, q: "Vợ chồng có quyền nhờ người mang thai hộ vì mục đích nhân đạo khi đáp ứng đủ các điều kiện nào?", lv: "hon_nhan_gia_dinh" },
+  { id: 9, q: "Quyền yêu cầu giải quyết ly hôn của người chồng bị hạn chế trong hoàn cảnh nào?", lv: "hon_nhan_gia_dinh" },
+  { id: 10, q: "Khi ly hôn, con dưới 36 tháng tuổi sẽ được giao cho ai trực tiếp nuôi dưỡng?", lv: "hon_nhan_gia_dinh" },
+  { id: 11, q: "Thời gian thử việc tối đa đối với công việc có chức danh nghề nghiệp cần trình độ chuyên môn, kỹ thuật từ cao đẳng trở lên là bao nhiêu ngày?", lv: "lao_dong" },
+  { id: 12, q: "Người lao động có quyền đơn phương chấm dứt hợp đồng lao động mà không cần báo trước trong những trường hợp nào?", lv: "lao_dong" },
+  { id: 13, q: "Tiền lương làm căn cứ tính trợ cấp thôi việc và trợ cấp mất việc làm được quy định như thế nào?", lv: "lao_dong" },
+  { id: 14, q: "Người sử dụng lao động được quyền tạm thời chuyển người lao động làm công việc khác so với hợp đồng lao động tối đa bao nhiêu ngày trong một năm?", lv: "lao_dong" },
+  { id: 15, q: "Thời hạn báo trước của người sử dụng lao động khi đơn phương chấm dứt hợp đồng lao động không xác định thời hạn là bao nhiêu ngày?", lv: "lao_dong" },
+];
+
+// ── Init ────────────────────────────────────────────────────────────────────
+async function init() {
+  // Load status
+  try {
+    const res = await fetch(`${API}/status`);
+    const data = await res.json();
+    document.getElementById('embedder-badge').textContent = data.embedder;
+    const lawStore = data.stores['law_chunker'] ?? '—';
+    document.getElementById('chunk-count-badge').textContent = `${lawStore} chunks`;
+    document.getElementById('stat-total').textContent = lawStore;
+  } catch(e) {
+    document.getElementById('embedder-badge').textContent = 'Server offline';
+  }
+
+  // Render benchmark queries
+  const list = document.getElementById('bench-list');
+  BENCHMARK_QUERIES.forEach(bq => {
+    const div = document.createElement('div');
+    div.className = 'bench-q';
+    div.innerHTML = `<span class="qnum">Q${bq.id}</span>${bq.q}`;
+    div.onclick = () => {
+      document.getElementById('question-input').value = bq.q;
+      document.getElementById('filter-linhvuc').value = bq.lv;
+      sendQuestion();
+    };
+    list.appendChild(div);
+  });
+}
+
+// ── Tabs ─────────────────────────────────────────────────────────────────────
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('tab-' + tab.dataset.tab).classList.add('active');
+  });
+});
+
+// ── Chat ─────────────────────────────────────────────────────────────────────
+let isLoading = false;
+
+document.getElementById('question-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendQuestion(); }
+});
+
+function appendMsg(role, html, isHtml = false) {
+  const welcome = document.getElementById('welcome-msg');
+  if (welcome) welcome.remove();
+
+  const msgEl = document.createElement('div');
+  msgEl.className = `message ${role}`;
+  const avatar = role === 'user' ? '👤' : '🤖';
+  const name   = role === 'user' ? 'Bạn' : 'Trợ Lý Pháp Luật';
+  msgEl.innerHTML = `
+    <div class="msg-avatar">${avatar}</div>
+    <div class="msg-body">
+      <div class="msg-name">${name}</div>
+      <div class="msg-text">${isHtml ? html : escapeHtml(html)}</div>
+    </div>`;
+  document.getElementById('messages').appendChild(msgEl);
+  msgEl.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  return msgEl;
+}
+
+function appendTyping() {
+  const el = document.createElement('div');
+  el.className = 'message bot';
+  el.id = 'typing-indicator';
+  el.innerHTML = `
+    <div class="msg-avatar">🤖</div>
+    <div class="msg-body">
+      <div class="msg-name">Trợ Lý Pháp Luật</div>
+      <div class="typing"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+    </div>`;
+  document.getElementById('messages').appendChild(el);
+  el.scrollIntoView({ behavior: 'smooth', block: 'end' });
+}
+
+function escapeHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function linhVucLabel(lv) {
+  const map = { bao_hiem_xa_hoi:'BHXH', hon_nhan_gia_dinh:'Hôn Nhân', lao_dong:'Lao Động' };
+  return map[lv] ?? lv;
+}
+
+async function sendQuestion() {
+  if (isLoading) return;
+  const q = document.getElementById('question-input').value.trim();
+  if (!q) return;
+
+  const chunker  = document.getElementById('chunker-select').value;
+  const topK     = parseInt(document.getElementById('topk-select').value);
+  const linhVuc  = document.getElementById('filter-linhvuc').value;
+
+  document.getElementById('question-input').value = '';
+  document.getElementById('send-btn').disabled = true;
+  isLoading = true;
+
+  appendMsg('user', q);
+  appendTyping();
+
+  try {
+    const payload = { question: q, chunker, top_k: topK };
+    if (linhVuc) payload.filter = { linh_vuc: linhVuc };
+
+    const res  = await fetch(`${API}/ask`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+
+    document.getElementById('typing-indicator')?.remove();
+
+    // Build answer HTML
+    const chunksHtml = data.chunks.map((c, i) => `
+      <div class="chunk-card">
+        <div class="chunk-meta">
+          <span class="tag tag-score">Score: ${c.score}</span>
+          <span class="tag tag-source">${c.metadata.source ?? ''}</span>
+          <span class="tag tag-chuong">${c.metadata.chuong ?? ''}</span>
+          <span class="tag tag-linhvuc">${linhVucLabel(c.metadata.linh_vuc ?? '')}</span>
+        </div>
+        <div class="chunk-text">${escapeHtml(c.content)}</div>
+      </div>`).join('');
+
+    const answerHtml = `
+      <div class="msg-text">${escapeHtml(data.answer)}</div>
+      <div class="chunks-header open" onclick="toggleChunks(this)">
+        <span class="chevron">▶</span>
+        <span>📎 ${data.chunks.length} chunk được retrieve (${data.chunker_used})</span>
+      </div>
+      <div class="chunks-body" style="display:flex;">${chunksHtml}</div>`;
+
+    const el = document.createElement('div');
+    el.className = 'message bot';
+    el.innerHTML = `
+      <div class="msg-avatar">🤖</div>
+      <div class="msg-body">
+        <div class="msg-name">Trợ Lý Pháp Luật</div>
+        ${answerHtml}
+      </div>`;
+    document.getElementById('messages').appendChild(el);
+    el.scrollIntoView({ behavior: 'smooth', block: 'end' });
+
+    // Update stat
+    document.getElementById('stat-total').textContent = data.total_chunks_in_store;
+    document.getElementById('chunk-count-badge').textContent = `${data.total_chunks_in_store} chunks`;
+    document.getElementById('stat-chunker').textContent = chunker === 'law_chunker' ? 'Law' : chunker.split('_')[0];
+  } catch(e) {
+    document.getElementById('typing-indicator')?.remove();
+    appendMsg('bot', `❌ Lỗi kết nối: ${e.message}`);
+  }
+
+  isLoading = false;
+  document.getElementById('send-btn').disabled = false;
+}
+
+function toggleChunks(header) {
+  header.classList.toggle('open');
+  const body = header.nextElementSibling;
+  body.style.display = body.style.display === 'none' ? 'flex' : 'none';
+}
+
+// ── Chunk Demo ────────────────────────────────────────────────────────────────
+async function runChunkDemo() {
+  const text    = document.getElementById('demo-text').value.trim();
+  const chunker = document.getElementById('demo-chunker-select').value;
+  const out     = document.getElementById('chunk-output');
+  if (!text) { out.innerHTML = '<div style="color:var(--red)">Vui lòng nhập văn bản!</div>'; return; }
+
+  out.innerHTML = '<div style="color:var(--text2)">⏳ Đang chunking...</div>';
+  try {
+    const res  = await fetch(`${API}/chunk_demo`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text, chunker }),
+    });
+    const data = await res.json();
+
+    const icons = { 
+      law_chunker:'🏛️', recursive:'🔄', by_sentences:'📝', fixed_size:'📏',
+      parent_child:'👨‍👦'
+    };
+    const colors = [
+      'var(--accent2)', 'var(--accent3)', 'var(--gold)', 'var(--accent)',
+      '#bc8cff'
+    ];
+
+    out.innerHTML = `
+      <div style="font-size:13px; font-weight:600; margin-bottom:4px;">
+        ${icons[chunker]??''} <strong>${chunker}</strong>
+        &nbsp;→ <span style="color:var(--accent2)">${data.chunk_count} chunks</span>
+      </div>`;
+
+    data.chunks.forEach((c, i) => {
+      const col = colors[i % colors.length];
+      const div = document.createElement('div');
+      div.className = 'chunk-card-demo';
+      div.style.borderLeftColor = col;
+      div.style.borderLeftWidth = '3px';
+      div.innerHTML = `
+        <div class="chunk-header-demo">
+          <div class="chunk-idx" style="color:${col};border-color:${col}66;background:${col}11;">${i+1}</div>
+          <span class="chunk-len">${c.length} ký tự</span>
+        </div>
+        <div class="text">${escapeHtml(c.text)}</div>`;
+      out.appendChild(div);
+    });
+  } catch(e) {
+    out.innerHTML = `<div style="color:var(--red)">❌ Lỗi: ${e.message}</div>`;
+  }
+}
+
+// ── Compare ────────────────────────────────────────────────────────────────
+const DEFAULT_COMPARE_TEXT = `Chương II
+
+KẾT HÔN
+
+Điều 8. Điều kiện kết hôn
+
+1. Nam, nữ kết hôn với nhau phải tuân theo các điều kiện sau đây:
+
+a) Nam từ đủ 20 tuổi trở lên, nữ từ đủ 18 tuổi trở lên;
+
+b) Việc kết hôn do nam và nữ tự nguyện quyết định;
+
+c) Không bị mất năng lực hành vi dân sự;
+
+d) Việc kết hôn không thuộc một trong các trường hợp cấm kết hôn theo quy định tại các điểm a, b, c và d khoản 2 Điều 5 của Luật này.
+
+2. Nhà nước không thừa nhận hôn nhân giữa những người cùng giới tính.
+
+Điều 9. Đăng ký kết hôn
+
+Việc kết hôn phải được đăng ký và do cơ quan nhà nước có thẩm quyền thực hiện theo quy định của Luật này và pháp luật về hộ tịch. Việc kết hôn không được đăng ký thì không có giá trị pháp lý.`;
+
+async function runCompare() {
+  const rawText = document.getElementById('compare-text').value.trim();
+  const text    = rawText || DEFAULT_COMPARE_TEXT;
+  const out     = document.getElementById('compare-output');
+  out.innerHTML = '<div style="color:var(--text2)">⏳ Đang so sánh...</div>';
+
+  try {
+    const res  = await fetch(`${API}/compare`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text }),
+    });
+    const data = await res.json();
+
+    const icons = { 
+      law_chunker:'🏛️', recursive:'🔄', by_sentences:'📝', fixed_size:'📏',
+      parent_child:'👨‍👦'
+    };
+    const descs = {
+      law_chunker:  'Ưu tiên cắt tại ranh giới Chương/Điều của văn bản luật VN',
+      recursive:    'Thử từng separator theo thứ tự \\n\\n → \\n → dấu chấm',
+      by_sentences: 'Nhóm theo số câu cố định (max_sentences=4)',
+      fixed_size:   'Cắt cứng theo độ dài ký tự, overlap=80',
+      parent_child: 'Chia chunk lớn làm context, chunk nhỏ để search',
+    };
+    const accentColors = {
+      law_chunker:'var(--accent)', recursive:'var(--accent2)',
+      by_sentences:'var(--accent3)', fixed_size:'var(--gold)',
+      parent_child:'#bc8cff'
+    };
+
+    let html = '<div class="compare-grid">';
+    for (const [name, stats] of Object.entries(data)) {
+      const col = accentColors[name] ?? 'var(--text2)';
+      html += `
+        <div class="strategy-card" style="border-top: 3px solid ${col};">
+          <h4>${icons[name]??''} ${name}</h4>
+          <div class="strategy-stat" style="color:var(--text2); font-size:11px; margin-bottom:8px;">${descs[name]??''}</div>
+          <div class="strategy-stat">Số chunks: <strong style="color:${col}">${stats.count}</strong></div>
+          <div class="strategy-stat">Avg length: <strong>${stats.avg_length} ký tự</strong></div>
+          <div style="margin-top:10px; font-size:11px; color:var(--text2);">Chunk đầu tiên:</div>
+          <div style="margin-top:4px; background:var(--bg3); border-radius:6px; padding:8px; font-size:11px; line-height:1.5; max-height:80px; overflow:hidden; color:var(--text);">${escapeHtml((stats.chunks[0]??'').substring(0,200))}...</div>
+        </div>`;
+    }
+    html += '</div>';
+    out.innerHTML = html;
+  } catch(e) {
+    out.innerHTML = `<div style="color:var(--red)">❌ Lỗi: ${e.message}</div>`;
+  }
+}
+
+// ── Start ────────────────────────────────────────────────────────────────────
+init();
+</script>
+</body>
+</html>
